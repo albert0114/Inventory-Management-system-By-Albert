@@ -1,32 +1,25 @@
 from flask import Flask
 from flask_cors import CORS
-from flask_jwt_extended import JWTManager
-import os
-from datetime import timedelta
+
+from config import Config
+from extensions import db, jwt
+from routes import product_bp, sale_bp
+
 
 app = Flask(__name__)
+app.config.from_object(Config)
+db.init_app(app)
+jwt.init_app(app)
 CORS(app)
 
-# Configuration
-app.config['JWT_SECRET_KEY'] = os.getenv('JWT_SECRET_KEY', 'your-secret-key-change-in-production')
-app.config['JWT_ACCESS_TOKEN_EXPIRES'] = timedelta(hours=1)
+app.register_blueprint(product_bp, url_prefix="/api/products")
+app.register_blueprint(sale_bp, url_prefix="/api/sales")
 
-jwt = JWTManager(app)
 
-# Import routes
-from routes import auth, products, sales, purchases, reports, integrations
+@app.before_first_request
+def create_tables():
+    db.create_all()
 
-# Register blueprints
-app.register_blueprint(auth.bp)
-app.register_blueprint(products.bp)
-app.register_blueprint(sales.bp)
-app.register_blueprint(purchases.bp)
-app.register_blueprint(reports.bp)
-app.register_blueprint(integrations.bp)
 
-@app.route('/health', methods=['GET'])
-def health():
-    return {'status': 'OK'}, 200
-
-if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+if __name__ == "__main__":
+    app.run(debug=True)
